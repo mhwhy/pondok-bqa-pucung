@@ -41,12 +41,14 @@ export default function DetailModals({
             </div>
 
             {selectedNews.imageUrl && (
-              <img
-                src={selectedNews.imageUrl}
-                alt={selectedNews.title}
-                className="max-h-80 w-full object-cover"
-              />
-            )}
+  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+    <img
+      src={selectedNews.imageUrl}
+      alt={selectedNews.title}
+      className="max-h-[70vh] w-full object-contain"
+    />
+  </div>
+)}
 
             <div className="p-6 space-y-4">
               <h3 className="text-xl font-extrabold leading-snug text-slate-900 sm:text-2xl">

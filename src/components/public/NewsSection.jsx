@@ -56,19 +56,19 @@ export default function NewsSection({ news = [], onSelectNews }) {
             <article
               key={item.id}
               onClick={() => onSelectNews?.(item)}
-              className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#FAF9F6] shadow-sm transition hover:-translate-y-0.5 hover:border-amber-400/70 hover:shadow-md"
+              className="group cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
             >
               {item.imageUrl && (
-                <div className="aspect-video w-full overflow-hidden bg-slate-200">
+                <div className="h-60 w-full overflow-hidden bg-slate-100">
                   <img
                     src={item.imageUrl}
                     alt={item.title}
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.02]"
                   />
                 </div>
               )}
 
-              <div className="flex flex-1 flex-col p-5">
+              <div className="p-5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                   <span className="rounded-md bg-amber-100 px-2.5 py-0.5 font-bold text-amber-900">
                     {item.category || "Berita"}

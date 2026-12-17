@@ -159,7 +159,7 @@ export default function NewsTab({ data, onChange, onNotify, askConfirm }) {
             </div>
 
             <ImagePickerField
-              label="Thumbnail Berita (16:9)"
+              label="Thumbnail Berita (16:9) / 4:5 Feed IG)"
               value={item.imageUrl || ""}
               defaultAspect={16 / 9}
               onChange={(url) => handleUpdate(item.id, { imageUrl: url })}
