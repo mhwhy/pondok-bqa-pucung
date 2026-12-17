@@ -2,7 +2,7 @@ import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import ImagePickerField from "../../common/ImagePickerField";
 
-export default function NewsTab({ data, onChange, onNotify }) {
+export default function NewsTab({ data, onChange, onNotify, askConfirm }) {
   const newsList = data.news || [];
 
   const handleAdd = () => {
@@ -22,6 +22,7 @@ export default function NewsTab({ data, onChange, onNotify }) {
         ...(prev.news || []),
       ],
     }));
+    onNotify?.("success", "Draft berita baru ditambahkan.");
   };
 
   const handleUpdate = (id, patch) => {
@@ -33,11 +34,26 @@ export default function NewsTab({ data, onChange, onNotify }) {
     }));
   };
 
-  const handleRemove = (id) => {
-    onChange((prev) => ({
-      ...prev,
-      news: (prev.news || []).filter((item) => item.id !== id),
-    }));
+  const handleRemove = (item) => {
+    const doDelete = () => {
+      onChange((prev) => ({
+        ...prev,
+        news: (prev.news || []).filter((n) => n.id !== item.id),
+      }));
+      onNotify?.("success", "Berita dihapus.");
+    };
+
+    if (askConfirm) {
+      askConfirm({
+        title: "Hapus Berita?",
+        message: `Yakin ingin menghapus berita "${item.title}"?`,
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+        action: doDelete,
+      });
+    } else {
+      doDelete();
+    }
   };
 
   return (
@@ -54,7 +70,7 @@ export default function NewsTab({ data, onChange, onNotify }) {
         <button
           type="button"
           onClick={handleAdd}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#062C22] px-4 py-2 text-xs font-bold text-amber-300 hover:bg-[#041E17]"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#062C22] px-4 py-2 text-xs font-bold text-amber-300 transition hover:bg-[#041E17] active:scale-95"
         >
           <Plus className="h-4 w-4" /> Tulis Berita
         </button>
@@ -64,7 +80,7 @@ export default function NewsTab({ data, onChange, onNotify }) {
         {newsList.map((item) => (
           <div
             key={item.id}
-            className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4"
+            className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 transition-all duration-200 animate-modal-pop"
           >
             <div className="flex items-start justify-between gap-3">
               <input
@@ -75,8 +91,8 @@ export default function NewsTab({ data, onChange, onNotify }) {
               />
               <button
                 type="button"
-                onClick={() => handleRemove(item.id)}
-                className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-700 hover:bg-red-100"
+                onClick={() => handleRemove(item)}
+                className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-700 transition hover:bg-red-100 active:scale-95"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

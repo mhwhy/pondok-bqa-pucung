@@ -1,23 +1,95 @@
 import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import ImagePickerField from "../../common/ImagePickerField";
+import HeroSlidesCard from "./HeroSlidesCard";
 
-export default function ProfileTab({ data, onChange, onNotify }) {
-  const identity = data.identity || {};
-  const profile = data.profile || {};
+export default function ProfileTab({ data, onChange, onNotify, askConfirm }) {
+  const identity = data?.identity || {};
+  const profile = data?.profile || {};
 
   const updateIdentity = (patch) => {
     onChange((prev) => ({
       ...prev,
-      identity: { ...prev.identity, ...patch },
+      identity: { ...(prev?.identity || {}), ...patch },
     }));
   };
 
   const updateProfile = (patch) => {
     onChange((prev) => ({
       ...prev,
-      profile: { ...prev.profile, ...patch },
+      profile: { ...(prev?.profile || {}), ...patch },
     }));
+  };
+
+  const handleRemoveParagraph = (index, text) => {
+    const executeDelete = () => {
+      const next = (profile.aboutParagraphs || []).filter(
+        (_, idx) => idx !== index
+      );
+      updateProfile({ aboutParagraphs: next });
+      onNotify?.("success", "Paragraf tentang pondok dihapus.");
+    };
+
+    if (typeof askConfirm === "function") {
+      askConfirm({
+        title: "Hapus Paragraf Profil?",
+        message: `Apakah Anda yakin ingin menghapus paragraf "${
+          text?.slice(0, 60) || `Paragraf #${index + 1}`
+        }"?`,
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+        action: executeDelete,
+      });
+    } else if (
+      window.confirm("Apakah Anda yakin ingin menghapus paragraf ini?")
+    ) {
+      executeDelete();
+    }
+  };
+
+  const handleRemoveMission = (index, text) => {
+    const executeDelete = () => {
+      const next = (profile.missions || []).filter((_, idx) => idx !== index);
+      updateProfile({ missions: next });
+      onNotify?.("success", "Poin misi dihapus.");
+    };
+    const handleRemoveStat = (index, labelText) => {
+    const executeDelete = () => {
+      const next = (profile.stats || []).filter((_, idx) => idx !== index);
+      updateProfile({ stats: next });
+      onNotify?.("success", "Kotak highlight profil dihapus.");
+    };
+
+    if (typeof askConfirm === "function") {
+      askConfirm({
+        title: "Hapus Kotak Highlight?",
+        message: `Apakah Anda yakin ingin menghapus kotak "${
+          labelText || `Item #${index + 1}`
+        }"?`,
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+        action: executeDelete,
+      });
+    } else if (
+      window.confirm("Apakah Anda yakin ingin menghapus kotak highlight ini?")
+    ) {
+      executeDelete();
+    }
+  };
+
+    if (typeof askConfirm === "function") {
+      askConfirm({
+        title: "Hapus Pokok Misi?",
+        message: `Apakah Anda yakin ingin menghapus misi "${
+          text || `Misi #${index + 1}`
+        }"?`,
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+        action: executeDelete,
+      });
+    } else if (window.confirm("Apakah Anda yakin ingin menghapus misi ini?")) {
+      executeDelete();
+    }
   };
 
   return (
@@ -190,13 +262,8 @@ export default function ProfileTab({ data, onChange, onNotify }) {
               />
               <button
                 type="button"
-                onClick={() => {
-                  const next = (profile.aboutParagraphs || []).filter(
-                    (_, idx) => idx !== i
-                  );
-                  updateProfile({ aboutParagraphs: next });
-                }}
-                className="rounded-lg border border-red-200 bg-red-50 px-2.5 text-red-700"
+                onClick={() => handleRemoveParagraph(i, p)}
+                className="rounded-lg border border-red-200 bg-red-50 px-2.5 text-red-700 transition hover:bg-red-100 active:scale-95"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -245,20 +312,91 @@ export default function ProfileTab({ data, onChange, onNotify }) {
               />
               <button
                 type="button"
-                onClick={() => {
-                  const next = (profile.missions || []).filter(
-                    (_, idx) => idx !== i
-                  );
-                  updateProfile({ missions: next });
-                }}
-                className="rounded-lg border border-red-200 bg-red-50 px-2.5 text-red-700"
+                onClick={() => handleRemoveMission(i, m)}
+                className="rounded-lg border border-red-200 bg-red-50 px-2.5 text-red-700 transition hover:bg-red-100 active:scale-95"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>
           ))}
         </div>
+        {/* Kotak Kecil Highlight Profil (Di Bawah Hero) */}
+        <div className="space-y-2.5 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-between">
+            <div>
+              <label className="block text-xs font-bold text-slate-700">
+                Kotak Highlight Profil (Di Bawah Hero)
+              </label>
+              <p className="text-[11px] text-slate-500">
+                Contoh: Fokus Pembinaan, Sistem Pendidikan, Pendampingan, Pendaftaran.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                updateProfile({
+                  stats: [
+                    ...(profile.stats || []),
+                    { label: "Label Baru", value: "Isi Keterangan" },
+                  ],
+                })
+              }
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#062C22]"
+            >
+              <Plus className="h-3.5 w-3.5" /> Tambah Kotak
+            </button>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {(profile.stats || []).map((stat, i) => (
+              <div
+                key={i}
+                className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
+              >
+                <div className="flex-1 space-y-1.5">
+                  <input
+                    type="text"
+                    value={stat.label || ""}
+                    onChange={(e) => {
+                      const next = [...(profile.stats || [])];
+                      next[i] = { ...next[i], label: e.target.value };
+                      updateProfile({ stats: next });
+                    }}
+                    placeholder="Judul kecil (misal: Fokus Pembinaan)"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold uppercase text-slate-700"
+                  />
+                  <input
+                    type="text"
+                    value={stat.value || ""}
+                    onChange={(e) => {
+                      const next = [...(profile.stats || [])];
+                      next[i] = { ...next[i], value: e.target.value };
+                      updateProfile({ stats: next });
+                    }}
+                    placeholder="Isi utama (misal: Tahfidz & Diniyah)"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-900"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveStat(i, stat.label)}
+                  className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-700 transition hover:bg-red-100 active:scale-95"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
+
+      {/* Pengaturan Slide & Latar Belakang Hero */}
+      <HeroSlidesCard
+        data={data}
+        onChange={onChange}
+        onNotify={onNotify}
+        askConfirm={askConfirm}
+      />
     </div>
   );
 }

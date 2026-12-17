@@ -10,6 +10,7 @@ export default function ImagePickerField({
   defaultAspect = 16 / 9,
   allowAspectSwitch = true,
   onNotify,
+  askConfirm,
 }) {
   const inputRef = useRef(null);
   const [cropSrc, setCropSrc] = useState("");
@@ -78,6 +79,25 @@ export default function ImagePickerField({
       onNotify?.("error", err.message);
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleDeleteImage = () => {
+    const doRemove = () => {
+      onChange("");
+      onNotify?.("success", `Gambar "${label}" dihapus dari field.`);
+    };
+
+    if (typeof askConfirm === "function") {
+      askConfirm({
+        title: `Hapus ${label}?`,
+        message: `Apakah Anda yakin ingin menghapus gambar pada "${label}"?`,
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+        action: doRemove,
+      });
+    } else if (window.confirm(`Apakah Anda yakin ingin menghapus gambar pada "${label}"?`)) {
+      doRemove();
     }
   };
 
@@ -152,7 +172,7 @@ export default function ImagePickerField({
               <button
                 type="button"
                 disabled={uploading}
-                onClick={() => onChange("")}
+                onClick={handleDeleteImage}
                 className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
               >
                 <Trash2 className="h-3.5 w-3.5" />

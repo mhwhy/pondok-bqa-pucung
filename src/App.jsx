@@ -18,6 +18,7 @@ import NewsSection from "./components/public/NewsSection";
 import GallerySection from "./components/public/GallerySection";
 import ContactSection from "./components/public/ContactSection";
 import DetailModals from "./components/public/DetailModals";
+import ExtracurricularSection from "./components/public/ExtracurricularSection";
 
 import Navbar from "./components/common/Navbar";
 import Footer from "./components/common/Footer";
@@ -26,6 +27,7 @@ import ToastBanner from "./components/common/ToastBanner";
 
 import AdminLogin from "./components/admin/AdminLogin";
 import AdminDashboard from "./components/admin/AdminDashboard";
+
 
 function isAdminPath() {
   const path = window.location.pathname || "";
@@ -36,6 +38,23 @@ function isAdminPath() {
     hash.includes("/admin-bqa") ||
     hash.includes("/admin")
   );
+}
+
+function withTimeout(promise, ms = 8000) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(
+        () =>
+          reject(
+            new Error(
+              "Koneksi ke Firestore habis waktu (8 detik). Pastikan Cloud Firestore sudah dibuat & Rules sudah dipublish di Firebase Console."
+            )
+          ),
+        ms
+      )
+    ),
+  ]);
 }
 
 export default function App() {
@@ -51,6 +70,7 @@ export default function App() {
     return INITIAL_SITE_DATA;
   });
 
+  
   const [showPreloader, setShowPreloader] = useState(() => {
     return !sessionStorage.getItem("bqa_pucung_loaded");
   });
@@ -70,11 +90,10 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 3500);
+    const timer = setTimeout(() => setToast(null), 4200);
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // Pantau rute admin (/admin-bqa atau #/admin-bqa)
   useEffect(() => {
     const onRouteChange = () => setIsAdminRoute(isAdminPath());
     window.addEventListener("popstate", onRouteChange);
@@ -85,7 +104,6 @@ export default function App() {
     };
   }, []);
 
-  // Pantau status login Firebase Auth
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       if (!currentUser) {
@@ -101,7 +119,6 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Ambil data utama dari Cloud Firestore
   useEffect(() => {
     let active = true;
     (async () => {
@@ -111,7 +128,7 @@ export default function App() {
           FIRESTORE_DOC_PATH.collection,
           FIRESTORE_DOC_PATH.docId
         );
-        const snap = await getDoc(ref);
+        const snap = await withTimeout(getDoc(ref), 6000);
         if (active && snap.exists()) {
           const remoteData = snap.data();
           const merged = {
@@ -134,7 +151,7 @@ export default function App() {
           localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(merged));
         }
       } catch {
-        // Jika offline atau Firestore belum diisi, pakai state/cache yang ada
+        // Tetap gunakan data cache/awal jika Firestore belum siap
       }
     })();
     return () => {
@@ -145,43 +162,58 @@ export default function App() {
   const openAdmin = () => {
     window.history.pushState({}, "", "/admin-bqa");
     setIsAdminRoute(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const backToPublic = () => {
     window.history.pushState({}, "", "/");
     setIsAdminRoute(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleSaveToCloud = async () => {
     try {
       setSaving(true);
+      // Simpan ke localStorage terlebih dahulu agar perubahan langsung aman
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(siteData));
+
       const ref = doc(
         db,
         FIRESTORE_DOC_PATH.collection,
         FIRESTORE_DOC_PATH.docId
       );
-      await setDoc(
-        ref,
-        {
-          ...siteData,
-          updatedAt: serverTimestamp(),
-          updatedBy: user?.email || "admin",
-        },
-        { merge: true }
+      await withTimeout(
+        setDoc(
+          ref,
+          {
+            ...siteData,
+            updatedAt: serverTimestamp(),
+            updatedBy: user?.email || "admin",
+          },
+          { merge: true }
+        ),
+        8000
       );
-      notify("success", "Perubahan berhasil disimpan ke Firestore.");
+      notify("success", "Perubahan berhasil disimpan ke Cloud Firestore!");
     } catch (err) {
       notify(
         "error",
-        err.message || "Gagal menyimpan ke Firestore. Periksa aturan & login admin."
+        err.message ||
+          "Tersimpan di browser lokal, tetapi gagal sinkron ke Firestore."
       );
     } finally {
       setSaving(false);
     }
   };
 
-  if (isAdminRoute && authReady) {
+  if (isAdminRoute) {
+    if (!authReady) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[#041E17] text-sm font-semibold text-amber-300">
+          Memeriksa sesi admin...
+        </div>
+      );
+    }
     return (
       <>
         <ToastBanner toast={toast} onClose={() => setToast(null)} />
@@ -206,7 +238,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-slate-800">
+    <div className="min-h-screen bg-[#FAF9F6] text-slate-800 animate-fade-in">
       <ToastBanner toast={toast} onClose={() => setToast(null)} />
 
       {showPreloader && (
@@ -219,20 +251,30 @@ export default function App() {
         />
       )}
 
-      <Navbar identity={siteData.identity} psb={siteData.psb} />
+      <Navbar
+        identity={siteData.identity}
+        psb={siteData.psb}
+        isAdminLoggedIn={Boolean(user)}
+        onOpenAdmin={openAdmin}
+      />
 
-      <main>
-        <HeroSection identity={siteData.identity} psb={siteData.psb} />
-        <ProfileSection profile={siteData.profile} />
-        <ProgramsSection programs={siteData.programs} />
-        <PsbSection psb={siteData.psb} identity={siteData.identity} />
-        <NewsSection news={siteData.news} onSelectNews={setSelectedNews} />
-        <GallerySection
-          gallery={siteData.gallery}
-          onSelectPhoto={setSelectedPhoto}
-        />
-        <ContactSection identity={siteData.identity} psb={siteData.psb} />
-      </main>
+     <main>
+  <HeroSection
+    identity={siteData.identity}
+    psb={siteData.psb}
+    slides={siteData.heroSlides}
+  />
+  <ProfileSection profile={siteData.profile} />
+  <ProgramsSection programs={siteData.programs} />
+  <ExtracurricularSection items={siteData.extracurriculars} />
+  <PsbSection psb={siteData.psb} identity={siteData.identity} />
+  <NewsSection news={siteData.news} onSelectNews={setSelectedNews} />
+  <GallerySection
+    gallery={siteData.gallery}
+    onSelectPhoto={setSelectedPhoto}
+  />
+  <ContactSection identity={siteData.identity} psb={siteData.psb} />
+</main>
 
       <Footer
         identity={siteData.identity}
@@ -243,6 +285,8 @@ export default function App() {
       <FloatingActions
         whatsappNumber={siteData.identity?.whatsappNumber}
         defaultMessage={siteData.identity?.whatsappDefaultMessage}
+        isAdminLoggedIn={Boolean(user)}
+        onOpenAdmin={openAdmin}
       />
 
       <DetailModals

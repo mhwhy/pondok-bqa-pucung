@@ -5,6 +5,7 @@ import { X, ZoomIn, Check } from "lucide-react";
 const ASPECT_OPTIONS = [
   { label: "16:9 (Berita/Hero)", value: 16 / 9 },
   { label: "4:3 (Galeri)", value: 4 / 3 },
+  { label: "4:5 (Feed IG)", value: 4 / 5 },
   { label: "1:1 (Logo/Persegi)", value: 1 },
 ];
 

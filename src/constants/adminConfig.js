@@ -1,6 +1,6 @@
 // Daftarkan email Google admin yang diizinkan mengakses Dashboard CMS
 export const ALLOWED_ADMIN_EMAILS = [
-  "admin@pondokbqapucung.id",
+  "muhamadwahyu0503@gmail.com",
   // Tambahkan email Gmail pengelola/admin di sini:
   // "wahyu@gmail.com",
 ];

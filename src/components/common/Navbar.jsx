@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Menu, X, ExternalLink, MessageCircle } from "lucide-react";
+import { Menu, X, ExternalLink, MessageCircle, LayoutDashboard } from "lucide-react";
 import BqaLogo from "./BqaLogo";
 import { buildWhatsAppUrl } from "../../utils/whatsapp";
 
@@ -13,7 +13,7 @@ const NAV_ITEMS = [
   { label: "Kontak", href: "#kontak" },
 ];
 
-export default function Navbar({ identity, psb }) {
+export default function Navbar({ identity, psb, isAdminLoggedIn, onOpenAdmin }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -37,7 +37,6 @@ export default function Navbar({ identity, psb }) {
       }`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        {/* Brand & Logo Asli */}
         <a href="#beranda" className="flex items-center gap-3 group">
           <div className="rounded-lg bg-black/40 p-1 ring-1 ring-amber-400/30 transition group-hover:ring-amber-400">
             <BqaLogo
@@ -56,8 +55,7 @@ export default function Navbar({ identity, psb }) {
           </div>
         </a>
 
-        {/* Desktop Menu */}
-        <nav className="hidden lg:flex items-center gap-6">
+        <nav className="hidden lg:flex items-center gap-5">
           {NAV_ITEMS.map((item) => (
             <a
               key={item.href}
@@ -69,8 +67,18 @@ export default function Navbar({ identity, psb }) {
           ))}
         </nav>
 
-        {/* Desktop CTA */}
-        <div className="hidden lg:flex items-center gap-2.5">
+        <div className="hidden lg:flex items-center gap-2">
+          {isAdminLoggedIn && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-400/15 px-3 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-400 hover:text-[#041E17] animate-fade-in"
+            >
+              <LayoutDashboard className="h-3.5 w-3.5" />
+              Dashboard Admin
+            </button>
+          )}
+
           <a
             href={waUrl}
             target="_blank"
@@ -80,6 +88,7 @@ export default function Navbar({ identity, psb }) {
             <MessageCircle className="h-4 w-4 text-emerald-300" />
             Chat Admin
           </a>
+
           <a
             href={psb?.googleFormUrl || "#psb"}
             target={psb?.googleFormUrl ? "_blank" : undefined}
@@ -91,7 +100,6 @@ export default function Navbar({ identity, psb }) {
           </a>
         </div>
 
-        {/* Mobile Menu Toggle */}
         <button
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
@@ -102,9 +110,8 @@ export default function Navbar({ identity, psb }) {
         </button>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-amber-500/20 bg-[#041E17] px-4 pb-5 pt-3 lg:hidden">
+        <div className="border-t border-amber-500/20 bg-[#041E17] px-4 pb-5 pt-3 lg:hidden animate-fade-in">
           <nav className="flex flex-col space-y-2">
             {NAV_ITEMS.map((item) => (
               <a
@@ -117,7 +124,22 @@ export default function Navbar({ identity, psb }) {
               </a>
             ))}
           </nav>
-          <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-emerald-800/70 pt-4">
+
+          {isAdminLoggedIn && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenAdmin?.();
+              }}
+              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-400/15 px-3 py-2.5 text-xs font-bold text-amber-300"
+            >
+              <LayoutDashboard className="h-4 w-4" />
+              Kembali ke Dashboard Admin
+            </button>
+          )}
+
+          <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-emerald-800/70 pt-3">
             <a
               href={waUrl}
               target="_blank"

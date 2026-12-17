@@ -2,7 +2,7 @@ import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import ImagePickerField from "../../common/ImagePickerField";
 
-export default function GalleryTab({ data, onChange, onNotify }) {
+export default function GalleryTab({ data, onChange, onNotify, askConfirm }) {
   const gallery = data.gallery || [];
 
   const handleAdd = () => {
@@ -18,6 +18,7 @@ export default function GalleryTab({ data, onChange, onNotify }) {
         ...(prev.gallery || []),
       ],
     }));
+    onNotify?.("success", "Slot foto galeri baru ditambahkan.");
   };
 
   const handleUpdate = (id, patch) => {
@@ -29,11 +30,26 @@ export default function GalleryTab({ data, onChange, onNotify }) {
     }));
   };
 
-  const handleRemove = (id) => {
-    onChange((prev) => ({
-      ...prev,
-      gallery: (prev.gallery || []).filter((item) => item.id !== id),
-    }));
+  const handleRemove = (photo) => {
+    const doDelete = () => {
+      onChange((prev) => ({
+        ...prev,
+        gallery: (prev.gallery || []).filter((item) => item.id !== photo.id),
+      }));
+      onNotify?.("success", "Foto galeri dihapus.");
+    };
+
+    if (askConfirm) {
+      askConfirm({
+        title: "Hapus Foto Galeri?",
+        message: `Yakin ingin menghapus foto "${photo.title}" dari galeri?`,
+        confirmLabel: "Ya, Hapus",
+        danger: true,
+        action: doDelete,
+      });
+    } else {
+      doDelete();
+    }
   };
 
   return (
@@ -50,7 +66,7 @@ export default function GalleryTab({ data, onChange, onNotify }) {
         <button
           type="button"
           onClick={handleAdd}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#062C22] px-4 py-2 text-xs font-bold text-amber-300 hover:bg-[#041E17]"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#062C22] px-4 py-2 text-xs font-bold text-amber-300 transition hover:bg-[#041E17] active:scale-95"
         >
           <Plus className="h-4 w-4" /> Tambah Foto
         </button>
@@ -60,7 +76,7 @@ export default function GalleryTab({ data, onChange, onNotify }) {
         {gallery.map((photo) => (
           <div
             key={photo.id}
-            className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3.5"
+            className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3.5 transition-all duration-200 animate-modal-pop"
           >
             <div className="flex items-center justify-between gap-2">
               <input
@@ -74,8 +90,8 @@ export default function GalleryTab({ data, onChange, onNotify }) {
               />
               <button
                 type="button"
-                onClick={() => handleRemove(photo.id)}
-                className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-700 hover:bg-red-100"
+                onClick={() => handleRemove(photo)}
+                className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-700 transition hover:bg-red-100 active:scale-95"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

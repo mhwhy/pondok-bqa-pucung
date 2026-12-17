@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { ArrowUp, MessageCircle } from "lucide-react";
+import { ArrowUp, MessageCircle, LayoutDashboard } from "lucide-react";
 import { buildWhatsAppUrl } from "../../utils/whatsapp";
 
-export default function FloatingActions({ whatsappNumber, defaultMessage }) {
+export default function FloatingActions({
+  whatsappNumber,
+  defaultMessage,
+  isAdminLoggedIn,
+  onOpenAdmin,
+}) {
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
@@ -14,15 +19,26 @@ export default function FloatingActions({ whatsappNumber, defaultMessage }) {
   const waUrl = buildWhatsAppUrl(whatsappNumber, defaultMessage);
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
+    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5">
       {showTop && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Kembali ke atas"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-400/40 bg-[#062C22] text-amber-300 shadow-lg transition hover:bg-[#041E17] hover:scale-105"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-400/40 bg-[#062C22] text-amber-300 shadow-lg transition hover:bg-[#041E17] hover:scale-105 animate-fade-in"
         >
           <ArrowUp className="h-5 w-5" />
+        </button>
+      )}
+
+      {isAdminLoggedIn && (
+        <button
+          type="button"
+          onClick={onOpenAdmin}
+          className="flex items-center gap-2 rounded-full border border-amber-300/60 bg-[#062C22] px-4 py-2.5 text-xs font-bold text-amber-300 shadow-xl transition hover:bg-[#041E17] hover:scale-105 animate-slide-in"
+        >
+          <LayoutDashboard className="h-4 w-4" />
+          <span>Dashboard Admin</span>
         </button>
       )}
 
