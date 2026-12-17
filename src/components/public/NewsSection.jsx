@@ -51,15 +51,15 @@ export default function NewsSection({ news = [], onSelectNews }) {
           </div>
         </div>
 
-        <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8  grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredNews.map((item) => (
             <article
               key={item.id}
               onClick={() => onSelectNews?.(item)}
-              className="group cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
+              className="group  cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-yellow shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
             >
               {item.imageUrl && (
-                <div className="h-60 w-full overflow-hidden bg-slate-100">
+                <div className="h-60 w-full border-2 border-slate-200 shadow-md overflow-hidden bg-slate-100">
                   <img
                     src={item.imageUrl}
                     alt={item.title}

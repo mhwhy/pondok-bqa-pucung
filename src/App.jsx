@@ -16,6 +16,7 @@ import ProgramsSection from "./components/public/ProgramsSection";
 import PsbSection from "./components/public/PsbSection";
 import NewsSection from "./components/public/NewsSection";
 import GallerySection from "./components/public/GallerySection";
+import GalleryArchivePage from "./components/public/GalleryArchivePage";
 import ContactSection from "./components/public/ContactSection";
 import DetailModals from "./components/public/DetailModals";
 import ExtracurricularSection from "./components/public/ExtracurricularSection";
@@ -28,6 +29,15 @@ import ToastBanner from "./components/common/ToastBanner";
 import AdminLogin from "./components/admin/AdminLogin";
 import AdminDashboard from "./components/admin/AdminDashboard";
 
+function isGalleryPath() {
+  const path = window.location.pathname || "";
+  const hash = window.location.hash || "";
+  return (
+    path === "/galeri" ||
+    path.endsWith("/galeri") ||
+    hash.includes("/galeri")
+  );
+}
 
 function isAdminPath() {
   const path = window.location.pathname || "";
@@ -70,12 +80,12 @@ export default function App() {
     return INITIAL_SITE_DATA;
   });
 
-  
+  const [isGalleryRoute, setIsGalleryRoute] = useState(isGalleryPath);
+  const [isAdminRoute, setIsAdminRoute] = useState(isAdminPath);
   const [showPreloader, setShowPreloader] = useState(() => {
     return !sessionStorage.getItem("bqa_pucung_loaded");
   });
 
-  const [isAdminRoute, setIsAdminRoute] = useState(isAdminPath);
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -95,7 +105,10 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
-    const onRouteChange = () => setIsAdminRoute(isAdminPath());
+    const onRouteChange = () => {
+      setIsAdminRoute(isAdminPath());
+      setIsGalleryRoute(isGalleryPath());
+    };
     window.addEventListener("popstate", onRouteChange);
     window.addEventListener("hashchange", onRouteChange);
     return () => {
@@ -159,22 +172,62 @@ export default function App() {
     };
   }, []);
 
+  const scrollToSectionNow = (cleanId) => {
+    if (!cleanId || cleanId === "beranda") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    const target = document.getElementById(cleanId);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  const navigateToSection = (sectionId) => {
+    const cleanId = (sectionId || "").replace(/^#/, "");
+    const nextUrl = cleanId && cleanId !== "beranda" ? `/#${cleanId}` : "/";
+
+    if (isAdminRoute || isGalleryRoute) {
+      window.history.pushState({}, "", nextUrl);
+      setIsAdminRoute(false);
+      setIsGalleryRoute(false);
+      setTimeout(() => scrollToSectionNow(cleanId), 80);
+    } else {
+      window.history.replaceState({}, "", nextUrl);
+      scrollToSectionNow(cleanId);
+    }
+  };
+
+  const openGalleryPage = () => {
+    window.history.pushState({}, "", "/galeri");
+    setIsGalleryRoute(true);
+    setIsAdminRoute(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const backToHomeFromGallery = () => {
+    window.history.pushState({}, "", "/");
+    setIsGalleryRoute(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const openAdmin = () => {
     window.history.pushState({}, "", "/admin-bqa");
     setIsAdminRoute(true);
+    setIsGalleryRoute(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const backToPublic = () => {
     window.history.pushState({}, "", "/");
     setIsAdminRoute(false);
+    setIsGalleryRoute(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleSaveToCloud = async () => {
     try {
       setSaving(true);
-      // Simpan ke localStorage terlebih dahulu agar perubahan langsung aman
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(siteData));
 
       const ref = doc(
@@ -256,25 +309,39 @@ export default function App() {
         psb={siteData.psb}
         isAdminLoggedIn={Boolean(user)}
         onOpenAdmin={openAdmin}
+        onNavigateSection={navigateToSection}
+        onOpenGalleryPage={openGalleryPage}
       />
 
-     <main>
-  <HeroSection
-    identity={siteData.identity}
-    psb={siteData.psb}
-    slides={siteData.heroSlides}
-  />
-  <ProfileSection profile={siteData.profile} />
-  <ProgramsSection programs={siteData.programs} />
-  <ExtracurricularSection items={siteData.extracurriculars} />
-  <PsbSection psb={siteData.psb} identity={siteData.identity} />
-  <NewsSection news={siteData.news} onSelectNews={setSelectedNews} />
-  <GallerySection
-    gallery={siteData.gallery}
-    onSelectPhoto={setSelectedPhoto}
-  />
-  <ContactSection identity={siteData.identity} psb={siteData.psb} />
-</main>
+      {isGalleryRoute ? (
+        <main>
+          <GalleryArchivePage
+            gallery={siteData.gallery}
+            identity={siteData.identity}
+            onSelectPhoto={setSelectedPhoto}
+            onBackHome={backToHomeFromGallery}
+          />
+        </main>
+      ) : (
+        <main>
+          <HeroSection
+            identity={siteData.identity}
+            psb={siteData.psb}
+            slides={siteData.heroSlides}
+          />
+          <ProfileSection profile={siteData.profile} />
+          <ProgramsSection programs={siteData.programs} />
+          <ExtracurricularSection items={siteData.extracurriculars} />
+          <PsbSection psb={siteData.psb} identity={siteData.identity} />
+          <NewsSection news={siteData.news} onSelectNews={setSelectedNews} />
+          <GallerySection
+            gallery={siteData.gallery}
+            onSelectPhoto={setSelectedPhoto}
+            onOpenGalleryPage={openGalleryPage}
+          />
+          <ContactSection identity={siteData.identity} psb={siteData.psb} />
+        </main>
+      )}
 
       <Footer
         identity={siteData.identity}

@@ -4,16 +4,23 @@ import BqaLogo from "./BqaLogo";
 import { buildWhatsAppUrl } from "../../utils/whatsapp";
 
 const NAV_ITEMS = [
-  { label: "Beranda", href: "#beranda" },
-  { label: "Profil", href: "#profil" },
-  { label: "Program", href: "#program" },
-  { label: "Info PSB", href: "#psb" },
-  { label: "Berita", href: "#berita" },
-  { label: "Galeri", href: "#galeri" },
-  { label: "Kontak", href: "#kontak" },
+  { label: "Beranda", href: "#beranda", sectionId: "beranda" },
+  { label: "Profil", href: "#profil", sectionId: "profil" },
+  { label: "Program", href: "#program", sectionId: "program" },
+  { label: "Info PSB", href: "#psb", sectionId: "psb" },
+  { label: "Berita", href: "#berita", sectionId: "berita" },
+  { label: "Galeri", href: "#galeri", sectionId: "galeri" },
+  { label: "Kontak", href: "#kontak", sectionId: "kontak" },
 ];
 
-export default function Navbar({ identity, psb, isAdminLoggedIn, onOpenAdmin }) {
+export default function Navbar({
+  identity,
+  psb,
+  isAdminLoggedIn,
+  onOpenAdmin,
+  onNavigateSection,
+  onOpenGalleryPage,
+}) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -28,6 +35,23 @@ export default function Navbar({ identity, psb, isAdminLoggedIn, onOpenAdmin }) 
     identity?.whatsappDefaultMessage
   );
 
+  const handleNavClick = (e, item) => {
+    e.preventDefault();
+    setMobileOpen(false);
+
+    if (item.sectionId === "galeri" && typeof onOpenGalleryPage === "function") {
+      onOpenGalleryPage();
+      return;
+    }
+
+    if (typeof onNavigateSection === "function") {
+      onNavigateSection(item.sectionId);
+      return;
+    }
+
+    window.location.hash = item.href;
+  };
+
   return (
     <header
       className={`sticky top-0 z-40 transition-all duration-300 ${
@@ -37,7 +61,19 @@ export default function Navbar({ identity, psb, isAdminLoggedIn, onOpenAdmin }) 
       }`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        <a href="#beranda" className="flex items-center gap-3 group">
+        <a
+          href="#beranda"
+          onClick={(e) => {
+            e.preventDefault();
+            setMobileOpen(false);
+            if (typeof onNavigateSection === "function") {
+              onNavigateSection("beranda");
+            } else {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          }}
+          className="flex items-center gap-3 group"
+        >
           <div className="rounded-lg bg-black/40 p-1 ring-1 ring-amber-400/30 transition group-hover:ring-amber-400">
             <BqaLogo
               logoUrl={identity?.logoUrl}
@@ -60,6 +96,7 @@ export default function Navbar({ identity, psb, isAdminLoggedIn, onOpenAdmin }) 
             <a
               key={item.href}
               href={item.href}
+              onClick={(e) => handleNavClick(e, item)}
               className="text-sm font-medium text-emerald-100/90 transition hover:text-amber-400"
             >
               {item.label}
@@ -93,6 +130,12 @@ export default function Navbar({ identity, psb, isAdminLoggedIn, onOpenAdmin }) 
             href={psb?.googleFormUrl || "#psb"}
             target={psb?.googleFormUrl ? "_blank" : undefined}
             rel={psb?.googleFormUrl ? "noopener noreferrer" : undefined}
+            onClick={(e) => {
+              if (!psb?.googleFormUrl && typeof onNavigateSection === "function") {
+                e.preventDefault();
+                onNavigateSection("psb");
+              }
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-[#041E17] shadow-sm transition hover:bg-amber-300"
           >
             Daftar PSB
@@ -117,7 +160,7 @@ export default function Navbar({ identity, psb, isAdminLoggedIn, onOpenAdmin }) 
               <a
                 key={item.href}
                 href={item.href}
-                onClick={() => setMobileOpen(false)}
+                onClick={(e) => handleNavClick(e, item)}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-emerald-100 hover:bg-emerald-900/60 hover:text-amber-400"
               >
                 {item.label}
@@ -153,6 +196,13 @@ export default function Navbar({ identity, psb, isAdminLoggedIn, onOpenAdmin }) 
               href={psb?.googleFormUrl || "#psb"}
               target={psb?.googleFormUrl ? "_blank" : undefined}
               rel={psb?.googleFormUrl ? "noopener noreferrer" : undefined}
+              onClick={(e) => {
+                if (!psb?.googleFormUrl && typeof onNavigateSection === "function") {
+                  e.preventDefault();
+                  setMobileOpen(false);
+                  onNavigateSection("psb");
+                }
+              }}
               className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3 py-2.5 text-xs font-bold text-[#041E17]"
             >
               Daftar PSB
@@ -164,3 +214,4 @@ export default function Navbar({ identity, psb, isAdminLoggedIn, onOpenAdmin }) 
     </header>
   );
 }
+

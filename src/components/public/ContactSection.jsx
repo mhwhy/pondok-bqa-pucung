@@ -11,7 +11,7 @@ export default function ContactSection({ identity, psb }) {
   return (
     <section
       id="kontak"
-      className="border-t border-slate-200/80 bg-white py-16 sm:py-20"
+      className="rounded-2xl border-2 border-slate-200 bg-white p-6 shadow-md space-y-4"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
