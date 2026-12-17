@@ -1,7 +1,36 @@
 import React, { useRef, useState, useEffect } from "react";
 import { Upload, Crop, Loader2, Trash2 } from "lucide-react";
+import heic2any from "heic2any";
 import ImageCropModal from "./ImageCropModal";
 import { uploadImageToCloudinary } from "../../utils/cloudinary";
+
+function isHeicFile(file) {
+  const name = (file?.name || "").toLowerCase();
+  const type = (file?.type || "").toLowerCase();
+  return (
+    name.endsWith(".heic") ||
+    name.endsWith(".heif") ||
+    type === "image/heic" ||
+    type === "image/heif"
+  );
+}
+
+async function convertHeicIfNeeded(file) {
+  if (!isHeicFile(file)) return file;
+
+  const convertedBlob = await heic2any({
+    blob: file,
+    toType: "image/jpeg",
+    quality: 0.9,
+  });
+
+  const resultBlob = Array.isArray(convertedBlob)
+    ? convertedBlob[0]
+    : convertedBlob;
+
+  const newName = (file.name || "photo.heic").replace(/\.(heic|heif)$/i, ".jpg");
+  return new File([resultBlob], newName, { type: "image/jpeg" });
+}
 
 export default function ImagePickerField({
   label = "Gambar",
@@ -16,6 +45,7 @@ export default function ImagePickerField({
   const [cropSrc, setCropSrc] = useState("");
   const [isObjectUrl, setIsObjectUrl] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [converting, setConverting] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -33,34 +63,59 @@ export default function ImagePickerField({
     setIsObjectUrl(false);
   };
 
-  const handleSelectFile = (e) => {
-    const file = e.target.files?.[0];
+  const handleSelectFile = async (e) => {
+    const rawFile = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!rawFile) return;
 
-    if (!file.type.startsWith("image/")) {
-      onNotify?.("error", "File harus berupa gambar (JPG, PNG, WEBP).");
+    const heic = isHeicFile(rawFile);
+    if (!rawFile.type.startsWith("image/") && !heic) {
+      onNotify?.("error", "File harus berupa gambar (JPG, PNG, WEBP, HEIC).");
       return;
     }
-    if (file.size > 8 * 1024 * 1024) {
-      onNotify?.("error", "Ukuran gambar maksimal 8 MB.");
+    if (rawFile.size > 15 * 1024 * 1024) {
+      onNotify?.("error", "Ukuran gambar maksimal 15 MB.");
       return;
     }
 
-    const objUrl = URL.createObjectURL(file);
-    setCropSrc(objUrl);
-    setIsObjectUrl(true);
+    try {
+      let processedFile = rawFile;
+      if (heic) {
+        setConverting(true);
+        onNotify?.("success", "Mengonversi foto HEIC agar bisa dipotong...");
+        processedFile = await convertHeicIfNeeded(rawFile);
+      }
+
+      const objUrl = URL.createObjectURL(processedFile);
+      setCropSrc(objUrl);
+      setIsObjectUrl(true);
+    } catch {
+      onNotify?.(
+        "error",
+        "Gagal memproses file HEIC. Coba ubah ke JPG atau pilih foto lain."
+      );
+    } finally {
+      setConverting(false);
+    }
   };
 
   const handleUploadOriginalDirect = async (e) => {
-    const file = e.target.files?.[0];
+    const rawFile = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!rawFile) return;
+
+    const heic = isHeicFile(rawFile);
+    if (!rawFile.type.startsWith("image/") && !heic) {
+      onNotify?.("error", "File harus berupa gambar (JPG, PNG, WEBP, HEIC).");
+      return;
+    }
+
     try {
       setUploading(true);
-      const url = await uploadImageToCloudinary(file);
+      const fileToUpload = heic ? await convertHeicIfNeeded(rawFile) : rawFile;
+      const url = await uploadImageToCloudinary(fileToUpload);
       onChange(url);
-      onNotify?.("success", "Logo/gambar asli berhasil diunggah tanpa diubah.");
+      onNotify?.("success", "Logo/gambar asli berhasil diunggah.");
     } catch (err) {
       onNotify?.("error", err.message);
     } finally {
@@ -96,10 +151,14 @@ export default function ImagePickerField({
         danger: true,
         action: doRemove,
       });
-    } else if (window.confirm(`Apakah Anda yakin ingin menghapus gambar pada "${label}"?`)) {
+    } else if (
+      window.confirm(`Apakah Anda yakin ingin menghapus gambar pada "${label}"?`)
+    ) {
       doRemove();
     }
   };
+
+  const isBusy = uploading || converting;
 
   return (
     <div className="space-y-2">
@@ -124,23 +183,27 @@ export default function ImagePickerField({
           <input
             ref={inputRef}
             type="file"
-            accept="image/*"
+            accept="image/*,.heic,.heif"
             onChange={handleSelectFile}
             className="hidden"
           />
 
           <button
             type="button"
-            disabled={uploading}
+            disabled={isBusy}
             onClick={() => inputRef.current?.click()}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#062C22] px-3 py-2 text-xs font-bold text-amber-300 hover:bg-[#041E17] disabled:opacity-50"
           >
-            {uploading ? (
+            {isBusy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Upload className="h-3.5 w-3.5" />
             )}
-            {uploading ? "Mengunggah..." : "Pilih & Crop Gambar"}
+            {converting
+              ? "Memproses HEIC..."
+              : uploading
+              ? "Mengunggah..."
+              : "Pilih & Crop Gambar"}
           </button>
 
           {!allowAspectSwitch && (
@@ -148,7 +211,7 @@ export default function ImagePickerField({
               <span>Unggah Asli (Tanpa Crop)</span>
               <input
                 type="file"
-                accept="image/*"
+                accept="image/*,.heic,.heif"
                 onChange={handleUploadOriginalDirect}
                 className="hidden"
               />
@@ -159,7 +222,7 @@ export default function ImagePickerField({
             <>
               <button
                 type="button"
-                disabled={uploading}
+                disabled={isBusy}
                 onClick={() => {
                   setCropSrc(value);
                   setIsObjectUrl(false);
@@ -171,7 +234,7 @@ export default function ImagePickerField({
               </button>
               <button
                 type="button"
-                disabled={uploading}
+                disabled={isBusy}
                 onClick={handleDeleteImage}
                 className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
               >
